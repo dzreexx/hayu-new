@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Bypass harga di bawah cost untuk kondisi khusus.
+         Sengaja DITARUH PERTAMA: view ini yang arch-nya berubah (field
+         `fky_below_cost_reason` dihapus di 15.0.1.8.0). Odoo memvalidasi
+         setiap view terhadap arch gabungan semua view inherit yang ada di
+         DB, jadi kalau view lain divalidasi lebih dulu, arch lama yang
+         masih memuat field terhapus membuat validasi gagal ParseError. -->
+    <record id="view_order_form_fky_below_cost" model="ir.ui.view">
+        <field name="name">sale.order.form.fky.below.cost</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Tombol otorisasi: hanya Sales Manager, hanya draft/sent -->
+            <xpath expr="//header" position="inside">
+                <button name="action_fky_allow_below_cost"
+                        string="Allow Below Cost"
+                        type="object"
+                        icon="fa-unlock"
+                        groups="sales_team.group_sale_manager"
+                        confirm="Allow selling at or below cost on this order?"
+                        attrs="{'invisible': ['|',
+                                 ('fky_allow_below_cost', '=', True),
+                                 ('state', 'not in', ['draft', 'sent'])]}"/>
+                <button name="action_fky_revoke_below_cost"
+                        string="Revoke Below Cost"
+                        type="object"
+                        icon="fa-lock"
+                        groups="sales_team.group_sale_manager"
+                        confirm="Revoke the below-cost allowance on this order?"
+                        attrs="{'invisible': [('fky_allow_below_cost', '=', False)]}"/>
+            </xpath>
+
+            <!-- Penanda otorisasi. readonly="1" mencegah client mengirim balik
+                 nilai lama dan membatalkan otorisasi. -->
+            <xpath expr="//field[@name='pricelist_id']" position="after">
+                <field name="fky_allow_below_cost" readonly="1" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//notebook" position="before">
+                <div class="alert alert-warning" role="alert"
+                     attrs="{'invisible': [('fky_allow_below_cost', '=', False)]}">
+                    <b>Below cost allowed.</b>
+                    This order is exempt from the cost-price rule and may be
+                    sold below the product Cost, including products whose
+                    Cost is still 0.
+                </div>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- Dropdown pricelist di quotation dibatasi sesuai customer. -->
+    <record id="view_order_form_fky_pricelist_domain" model="ir.ui.view">
+        <field name="name">sale.order.form.fky.pricelist.domain</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='pricelist_id']" position="attributes">
+                <attribute name="domain">[('active', '=', True),
+                    '|', ('company_id', '=', False),
+                         ('company_id', '=', company_id),
+                    '|', ('customer_ids', '=', False),
+                         ('customer_ids', 'in', partner_id)]</attribute>
+                <attribute name="options">{'no_create': True}</attribute>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="product_pricelist_form_fky_customers" model="ir.ui.view">
+        <field name="name">product.pricelist.form.fky.customers</field>
+        <field name="model">product.pricelist</field>
+        <field name="inherit_id" ref="product.product_pricelist_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group" position="after">
+                <group string="Customer Restriction" name="fky_customer_restriction">
+                    <field name="customer_ids" widget="many2many_tags"
+                           options="{'no_create': True, 'no_open': True}"/>
+                </group>
+                <div class="alert alert-info" role="alert"
+                     attrs="{'invisible': [('customer_ids', '!=', [])]}">
+                    <b>General pricelist.</b> No specific customer is set, so
+                    this pricelist is available to <b>all</b> customers —
+                    standard Odoo behaviour.
+                </div>
+                <div class="alert alert-warning" role="alert"
+                     attrs="{'invisible': [('customer_ids', '=', [])]}">
+                    <b>Restricted pricelist.</b> Only the customers listed
+                    above can use it. Other customers will not see this
+                    pricelist in quotations.
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
