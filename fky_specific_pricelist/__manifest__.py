@@ -1,6 +1,6 @@
 {
     'name': 'FKY Specific Pricelist',
-    'version': '15.0.1.8.0',
+    'version': '15.0.1.10.0',
     'category': 'Sales',
     'summary': 'Per-customer pricelist allowlist + block selling below cost '
                '(with manager-only per-order override)',

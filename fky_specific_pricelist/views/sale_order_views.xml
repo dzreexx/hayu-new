@@ -52,7 +52,14 @@
         </field>
     </record>
 
-    <!-- Dropdown pricelist di quotation dibatasi sesuai customer. -->
+    <!-- Dropdown pricelist di quotation dibatasi sesuai customer.
+
+         PENTING: atribut "domain" di sini MENIMPA domain yang dipasang
+         aos_cashback (sale.order.form.cashback) pada field yang sama, jadi
+         syarat Group Class WAJIB ikut ditulis ulang di sini persis seperti
+         aslinya: ('group_class_id', '=', group_class_id).
+         Sebelumnya syarat itu tidak disertakan sehingga semua pricelist
+         muncul; specific customer ditambahkan di atasnya, bukan menggantikan. -->
     <record id="view_order_form_fky_pricelist_domain" model="ir.ui.view">
         <field name="name">sale.order.form.fky.pricelist.domain</field>
         <field name="model">sale.order</field>
@@ -62,6 +69,7 @@
                 <attribute name="domain">[('active', '=', True),
                     '|', ('company_id', '=', False),
                          ('company_id', '=', company_id),
+                    ('group_class_id', '=', group_class_id),
                     '|', ('customer_ids', '=', False),
                          ('customer_ids', 'in', partner_id)]</attribute>
                 <attribute name="options">{'no_create': True}</attribute>

@@ -73,20 +73,30 @@ class SaleOrder(models.Model):
         """
         result = {}
         company = self.company_id or self.env.company
+        pricelist_obj = self.env['product.pricelist']
+        group_class_id = self.partner_id.group_class_id.id or False
         if self.partner_id:
             pricelist = self.pricelist_id
+            # Group Class milik aos_cashback dan Specific Customer milik modul
+            # ini harus DUA-DUANYA cocok. Kalau salah satu tidak cocok,
+            # pricelist dikosongkan supaya user memilih ulang dari dropdown
+            # yang sudah tersaring.
+            if pricelist and pricelist.group_class_id.id != group_class_id:
+                self.pricelist_id = False
+                pricelist = self.pricelist_id
             if pricelist and pricelist.customer_ids \
                     and self.partner_id not in pricelist.customer_ids:
                 self.pricelist_id = False
             if not self.pricelist_id:
-                allowed = self.env['product.pricelist']._fky_available_for_partner(
+                allowed = pricelist_obj._fky_available_for_partner(
                     self.partner_id, company)
                 if len(allowed) == 1:
                     self.pricelist_id = allowed.id
-        # Batasi isi dropdown: company order + customer terpilih.
+        # Batasi isi dropdown: company order + group class customer.
         domain = [('active', '=', True),
                   '|', ('company_id', '=', False),
-                  ('company_id', '=', company.id)]
+                  ('company_id', '=', company.id),
+                  ('group_class_id', '=', group_class_id)]
         if self.partner_id:
             domain = domain + ['|', ('customer_ids', '=', False),
                                ('customer_ids', 'in', self.partner_id.ids)]
@@ -191,6 +201,75 @@ class SaleOrder(models.Model):
                     details,
                 ))
 
+    def _fky_uniform_discount(self):
+        """Nilai diskon yang berlaku untuk order ini, atau None bila campur.
+
+        Satu quotation selalu memakai SATU diskon seragam. Nilai acuan diambil
+        dari yang paling banyak dipakai (mode); kalau semua baris berbeda,
+        dipakai nilai pada baris pertama agar pesan error tetap masuk akal.
+        """
+        self.ensure_one()
+        lines = self.order_line.filtered(
+            lambda l: not l.display_type and l.product_id)
+        if not lines:
+            return 0.0
+        counts = {}
+        for line in lines:
+            value = round(line.discount or 0.0, 6)
+            counts[value] = counts.get(value, 0) + 1
+        if len(counts) == 1:
+            return list(counts)[0]
+        # Acuan: nilai yang paling banyak dipakai; bila SERI (mis. 1 baris 0%
+        # vs 1 baris 29,46%) pilih yang BUKAN nol, karena yang salah adalah
+        # baris yang jatuh ke 0%. Terakhir, pilih nilai terbesar.
+        return max(counts, key=lambda v: (counts[v], v != 0.0, v))
+
+    def _fky_discount_outlier_lines(self):
+        """Baris yang diskonnya berbeda dari diskon seragam order ini."""
+        self.ensure_one()
+        lines = self.order_line.filtered(
+            lambda l: not l.display_type and l.product_id)
+        if len(lines) < 2:
+            return lines.browse()
+        reference = self._fky_uniform_discount()
+        if reference is None:
+            return lines.browse()
+        return lines.filtered(
+            lambda l: round(l.discount or 0.0, 6) != reference)
+
+    def _fky_check_uniform_discount(self):
+        """Reject orders whose lines carry different discounts.
+
+        Aturan user 2026-12-01: dalam satu quotation diskon SELALU seragam.
+        Baris yang diskonnya jatuh ke 0% (bug input/pricelist) harus
+        menghentikan Confirm. Dilewati seluruhnya saat
+        ``fky_allow_below_cost`` aktif — satu tombol bypass untuk cek harga
+        DAN cek diskon.
+        """
+        for order in self:
+            if order.fky_allow_below_cost:
+                continue
+            outliers = order._fky_discount_outlier_lines()
+            if not outliers:
+                continue
+            reference = order._fky_uniform_discount()
+            details = ', '.join(
+                '%s (%s%%)' % (
+                    line.product_id.display_name,
+                    ('%g' % (line.discount or 0.0)),
+                ) for line in outliers[:5])
+            if len(outliers) > 5:
+                details += _(' ... and %s more line(s)', len(outliers) - 5)
+            raise ValidationError(_(
+                'Discount must be the same on every line of one order.\n'
+                'Reference discount: %(ref)s%%\n'
+                'Different: %(details)s\n\n'
+                'Fix the discount on the lines above, or use '
+                '"Allow Below Cost" on this order for a special case.',
+                ref=('%g' % (reference or 0.0)),
+                details=details,
+            ))
+
     def action_confirm(self):
         """Validasi ulang tepat sebelum konfirmasi."""
         for order in self:
@@ -198,6 +277,7 @@ class SaleOrder(models.Model):
                 order.partner_id, order.pricelist_id,
                 order.company_id or order.env.company)
         self._fky_check_below_cost()
+        self._fky_check_uniform_discount()
         return super().action_confirm()
 
     def _action_confirm(self, *args, **kwargs):
@@ -222,4 +302,5 @@ class SaleOrder(models.Model):
         membuat picking dan sebelum ``sale`` mengubah state.
         """
         self._fky_check_below_cost()
+        self._fky_check_uniform_discount()
         return super()._action_confirm(*args, **kwargs)
