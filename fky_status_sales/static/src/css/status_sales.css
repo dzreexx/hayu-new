@@ -1,0 +1,28 @@
+/* Khusus form quotation / sales order (form punya class `o_sale_order`).
+   - Semua judul kolom order line: satu baris (tidak wrap) dan rata tengah.
+   - Hanya kolom on-hand / available (kolom stok yang tampil) yang boleh wrap. */
+
+.o_sale_order .o_list_table thead > tr > th:not(.o_list_record_selector) {
+    white-space: nowrap !important;
+    text-align: center !important;
+    vertical-align: middle;
+}
+
+.o_sale_order .o_list_table thead > tr > th[data-name="on_hand_qty"],
+.o_sale_order .o_list_table thead > tr > th[data-name="available_qty"],
+.o_sale_order .o_list_table thead > tr > th[data-name="other_on_hand_qty"],
+.o_sale_order .o_list_table thead > tr > th[data-name="other_available_qty"],
+.o_sale_order .o_list_table thead > tr > th[data-name="on_hand_tkadr"],
+.o_sale_order .o_list_table thead > tr > th[data-name="available_tkadr"],
+.o_sale_order .o_list_table thead > tr > th[data-name="on_hand_gdadr"],
+.o_sale_order .o_list_table thead > tr > th[data-name="available_gdadr"],
+.o_sale_order .o_list_table thead > tr > th[data-name="on_hand_gdsm"],
+.o_sale_order .o_list_table thead > tr > th[data-name="available_gdsm"] {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: initial !important;
+    max-width: none !important;
+    vertical-align: bottom;
+    height: auto;
+    line-height: 1.15;
+}

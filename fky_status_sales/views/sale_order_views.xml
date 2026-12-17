@@ -5,25 +5,60 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <!-- Technical fields for dynamic column visibility in order lines -->
+            <xpath expr="//field[@name='order_line']" position="before">
+                <field name="fky_warehouse_code" invisible="1"/>
+                <field name="fky_use_other_fields" invisible="1"/>
+            </xpath>
+
             <!-- Add to the order line form view -->
             <xpath expr="//field[@name='order_line']/form" position="inside">
+                <field name="fky_warehouse_code" invisible="1"/>
+                <field name="fky_use_other_fields" invisible="1"/>
                 <group name="zky_stock_info" string="Stock Information" colspan="2">
                     <field name="on_hand_qty" readonly="1"/>
                     <field name="available_qty" readonly="1"/>
-                    <field name="other_on_hand_qty" readonly="1"/>
-                    <field name="other_available_qty" readonly="1"/>
+                    <field name="other_on_hand_qty" readonly="1"
+                           attrs="{'invisible': [('fky_use_other_fields', '=', False)]}"/>
+                    <field name="other_available_qty" readonly="1"
+                           attrs="{'invisible': [('fky_use_other_fields', '=', False)]}"/>
+                    <field name="on_hand_tkadr" readonly="1"
+                           attrs="{'invisible': ['|', ('fky_use_other_fields', '=', True), ('fky_warehouse_code', 'in', ['TKADR', 'TKANA'])]}"/>
+                    <field name="available_tkadr" readonly="1"
+                           attrs="{'invisible': ['|', ('fky_use_other_fields', '=', True), ('fky_warehouse_code', 'in', ['TKADR', 'TKANA'])]}"/>
+                    <field name="on_hand_gdadr" readonly="1"
+                           attrs="{'invisible': ['|', ('fky_use_other_fields', '=', True), ('fky_warehouse_code', '=', 'GDADR')]}"/>
+                    <field name="available_gdadr" readonly="1"
+                           attrs="{'invisible': ['|', ('fky_use_other_fields', '=', True), ('fky_warehouse_code', '=', 'GDADR')]}"/>
+                    <field name="on_hand_gdsm" readonly="1"
+                           attrs="{'invisible': ['|', ('fky_use_other_fields', '=', True), ('fky_warehouse_code', '=', 'GDSM')]}"/>
+                    <field name="available_gdsm" readonly="1"
+                           attrs="{'invisible': ['|', ('fky_use_other_fields', '=', True), ('fky_warehouse_code', '=', 'GDSM')]}"/>
                     <field name="availability_status" widget="statusbar" readonly="1"/>
                 </group>
             </xpath>
-            
+
             <!-- Add to the order line tree view with optional attribute -->
             <xpath expr="//field[@name='order_line']/tree//field[@name='product_uom_qty']" position="after">
-            <!-- <xpath expr="//field[@name='order_line']/tree//field[@name='product_id']" position="after"> -->
                 <field name="on_hand_qty" readonly="1" optional="show"/>
                 <field name="available_qty" readonly="1" optional="show"/>
-                <field name="other_on_hand_qty" readonly="1" optional="show"/>
-                <field name="other_available_qty" readonly="1" optional="show"/>
-                <field name="availability_status" widget="badge" readonly="1" 
+                <field name="other_on_hand_qty" readonly="1" optional="show"
+                       attrs="{'column_invisible': [('parent.fky_use_other_fields', '=', False)]}"/>
+                <field name="other_available_qty" readonly="1" optional="show"
+                       attrs="{'column_invisible': [('parent.fky_use_other_fields', '=', False)]}"/>
+                <field name="on_hand_tkadr" readonly="1" optional="show"
+                       attrs="{'column_invisible': ['|', ('parent.fky_use_other_fields', '=', True), ('parent.fky_warehouse_code', 'in', ['TKADR', 'TKANA'])]}"/>
+                <field name="available_tkadr" readonly="1" optional="show"
+                       attrs="{'column_invisible': ['|', ('parent.fky_use_other_fields', '=', True), ('parent.fky_warehouse_code', 'in', ['TKADR', 'TKANA'])]}"/>
+                <field name="on_hand_gdadr" readonly="1" optional="show"
+                       attrs="{'column_invisible': ['|', ('parent.fky_use_other_fields', '=', True), ('parent.fky_warehouse_code', '=', 'GDADR')]}"/>
+                <field name="available_gdadr" readonly="1" optional="show"
+                       attrs="{'column_invisible': ['|', ('parent.fky_use_other_fields', '=', True), ('parent.fky_warehouse_code', '=', 'GDADR')]}"/>
+                <field name="on_hand_gdsm" readonly="1" optional="show"
+                       attrs="{'column_invisible': ['|', ('parent.fky_use_other_fields', '=', True), ('parent.fky_warehouse_code', '=', 'GDSM')]}"/>
+                <field name="available_gdsm" readonly="1" optional="show"
+                       attrs="{'column_invisible': ['|', ('parent.fky_use_other_fields', '=', True), ('parent.fky_warehouse_code', '=', 'GDSM')]}"/>
+                <field name="availability_status" widget="badge" readonly="1"
                        decoration-success="availability_status == 'available'"
                        decoration-danger="availability_status == 'unavailable'"
                        optional="show"/>
