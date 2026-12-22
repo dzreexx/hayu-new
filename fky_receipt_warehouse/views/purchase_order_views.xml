@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_purchase_order_form_fky_receiving_warehouse" model="ir.ui.view">
+        <field name="name">purchase.order.form.fky.receiving.warehouse</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase_stock.purchase_order_view_form_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='picking_type_id']" position="attributes">
+                <attribute name="domain">[('fky_is_active_receipt_type', '=', True), '|', ('warehouse_id.company_id', '=', company_id), ('warehouse_id.company_id', '=', False)]</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
